@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ProductImageController;
 use App\Http\Controllers\Api\Admin\ProductApprovalController;
 use App\Http\Controllers\Api\Vendor\VendorProductController;
+use App\Http\Controllers\Api\Vendor\VendorProfileController;
 
 // Public Authentication Routes
 Route::prefix('auth')->group(function () {
@@ -53,8 +54,13 @@ Route::middleware('auth:api')->group(function () {
         Route::patch('/products/{product}/approve', [ProductApprovalController::class, 'approve']);
     });
     Route::prefix('vendor')->group(function () {
+        Route::get('/profile', [VendorProfileController::class, 'show']);
+        Route::patch('/profile', [VendorProfileController::class, 'update']);
+
+
         Route::get('/products', [VendorProductController::class, 'index']);
         Route::get('/products/{product}', [VendorProductController::class, 'show']);
+        
         Route::patch('/products/{product}/resubmit', [VendorProductController::class, 'resubmit']);
     });
 });
