@@ -63,6 +63,11 @@ class ProductPolicy
         return $user->isAdmin();
     }
 
+    public function reject(User $user, Product $product): bool
+    {
+        return $user->isAdmin();
+    }
+
     /**
      * Determine whether the user can permanently delete the product.
      */

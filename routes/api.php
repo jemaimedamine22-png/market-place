@@ -48,6 +48,8 @@ Route::middleware('auth:api')->group(function () {
 
     Route::middleware('admin')->prefix('admin')->group(function () {
         Route::get('/products/pending',[ProductApprovalController::class, 'pending']);
+        Route::patch('/products/{product}/reject', [ProductApprovalController::class, 'reject']);
+        Route::patch('/products/{product}/approve', [ProductApprovalController::class, 'approve']);
     });
 });
 

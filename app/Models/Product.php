@@ -19,6 +19,7 @@ class Product extends Model
         'price',
         'quantity',
         'status',
+        'rejection_reason',
     ];
 
     protected function casts(): array

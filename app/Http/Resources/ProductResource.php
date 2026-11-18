@@ -29,6 +29,8 @@ class ProductResource extends JsonResource
 
             'status' => $this->status,
 
+            'rejection_reason' => $this->rejection_reason,
+
             'vendor' => [
                 'id' => $this->vendorProfile?->id,
                 'store_name' => $this->vendorProfile?->store_name,
