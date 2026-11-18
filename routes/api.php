@@ -1,51 +1,53 @@
+
 <?php
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\ProductImageController;
+use App\Http\Controllers\Api\Admin\ProductApprovalController;
 
 // Public Authentication Routes
 Route::prefix('auth')->group(function () {
+    Route::post('/register', [AuthController::class, 'register'])
+        ->middleware('throttle:5,1');
 
-    Route::post('/register', [
-        AuthController::class,
-        'register'
-    ])->middleware('throttle:5,1');
-
-    Route::post('/login', [
-        AuthController::class,
-        'login'
-    ])->middleware('throttle:5,1');
-
+    Route::post('/login', [AuthController::class, 'login'])
+        ->middleware('throttle:5,1');
 });
+
+// Public Product Routes
+Route::get('/products', [ProductController::class, 'index']);
+Route::get('/products/{product}', [ProductController::class, 'show']);
 
 // Protected Routes
 Route::middleware('auth:api')->group(function () {
 
-    Route::get('/me', [
-        AuthController::class,
-        'me'
-    ]);
+    // Authentication
+    Route::get('/me', [AuthController::class, 'me']);
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
 
-    Route::post('/auth/logout', [
-        AuthController::class,
-        'logout'
-    ]);
-
-});
-
-// Public product routes
-Route::get('/products', [ProductController::class, 'index']);
-Route::get('/products/{product}', [ProductController::class, 'show']);
-
-// Protected product routes
-Route::middleware('auth:api')->group(function () {
-
+    // Product Management
     Route::post('/products', [ProductController::class, 'store']);
-
     Route::put('/products/{product}', [ProductController::class, 'update']);
     Route::patch('/products/{product}', [ProductController::class, 'update']);
-
     Route::delete('/products/{product}', [ProductController::class, 'destroy']);
 
+    // Product Images Management
+    Route::post('/products/{product}/images', [ProductImageController::class, 'store']);
+
+    Route::patch(
+        '/products/{product}/images/{image}/primary',
+        [ProductImageController::class, 'setPrimary']
+    );
+
+    Route::delete(
+        '/products/{product}/images/{image}',
+        [ProductImageController::class, 'destroy']
+    );
+
+    Route::middleware('admin')->prefix('admin')->group(function () {
+        Route::get('/products/pending',[ProductApprovalController::class, 'pending']);
+    });
 });
+
