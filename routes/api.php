@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ProductImageController;
 use App\Http\Controllers\Api\Admin\ProductApprovalController;
+use App\Http\Controllers\Api\Vendor\VendorProductController;
 
 // Public Authentication Routes
 Route::prefix('auth')->group(function () {
@@ -50,6 +51,11 @@ Route::middleware('auth:api')->group(function () {
         Route::get('/products/pending',[ProductApprovalController::class, 'pending']);
         Route::patch('/products/{product}/reject', [ProductApprovalController::class, 'reject']);
         Route::patch('/products/{product}/approve', [ProductApprovalController::class, 'approve']);
+    });
+    Route::prefix('vendor')->group(function () {
+        Route::get('/products', [VendorProductController::class, 'index']);
+        Route::get('/products/{product}', [VendorProductController::class, 'show']);
+        Route::patch('/products/{product}/resubmit', [VendorProductController::class, 'resubmit']);
     });
 });
 
