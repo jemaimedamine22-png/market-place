@@ -3,10 +3,7 @@
 namespace App\Services;
 
 use App\Models\Order;
-use App\Models\OrderItem;
-use App\Models\OrderStatusHistory;
 use App\Models\Product;
-use App\Models\VendorOrder;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -15,26 +12,24 @@ use Illuminate\Validation\ValidationException;
 
 class OrderService
 {
-    /**
-     * Create a new marketplace order.
-     */
     public function create(User $user, array $data): Order
     {
         return DB::transaction(function () use ($user, $data) {
 
-            // 1. Lock and retrieve requested products.
-            $products = $this->lockProducts($data['items']);
+            $items = collect($data['items'])->keyBy('product_id');
 
-            // 2. Group products by their vendors.
+            $products = $this->lockProducts($items);
+
             $groupedProducts = $this->groupProductsByVendor(
                 $products,
-                $data['items']
+                $items
             );
 
-            // 3. Calculate order totals.
-            $totals = $this->calculateTotals($groupedProducts);
+            $totals = $this->calculateTotals(
+                $groupedProducts,
+                $items
+            );
 
-            // 4. Create the main order.
             $order = Order::create([
                 'user_id' => $user->id,
                 'order_number' => $this->generateOrderNumber(),
@@ -52,10 +47,12 @@ class OrderService
                 'notes' => $data['notes'] ?? null,
             ]);
 
-            // 5. Create vendor orders and their items.
-            $this->createVendorOrders($order, $groupedProducts);
+            $this->createVendorOrders(
+                $order,
+                $groupedProducts,
+                $items
+            );
 
-            // 6. Record the initial order status.
             $order->statusHistories()->create([
                 'changed_by' => $user->id,
                 'old_status' => null,
@@ -63,21 +60,16 @@ class OrderService
                 'note' => 'Order created successfully.',
             ]);
 
-            return $order->load('vendorOrders.items');
+            return $order->load('vendorOrders.items.inventoryReservation');
         });
     }
 
-    /**
-     * Retrieve products while locking their database rows.
-     */
-    private function lockProducts(array $items): Collection
+    private function lockProducts(Collection $items): Collection
     {
-        $productIds = collect($items)
-            ->pluck('product_id')
-            ->sort()
-            ->values();
+        $productIds = $items->keys()->sort()->values();
 
         $products = Product::query()
+            ->with(['vendorProfile', 'primaryImage'])
             ->whereIn('id', $productIds)
             ->where('status', 'approved')
             ->orderBy('id')
@@ -90,21 +82,26 @@ class OrderService
             ]);
         }
 
+        foreach ($products as $product) {
+            if (
+                !$product->vendorProfile ||
+                $product->vendorProfile->status !== 'approved'
+            ) {
+                throw ValidationException::withMessages([
+                    'items' => "The store for {$product->name} is unavailable.",
+                ]);
+            }
+        }
+
         return $products;
     }
 
-    /**
-     * Group products by vendor profile.
-     */
     private function groupProductsByVendor(
         Collection $products,
-        array $items
+        Collection $items
     ): Collection {
-        $quantities = collect($items)->keyBy('product_id');
-
-        $products->each(function (Product $product) use ($quantities) {
-
-            $requestedQuantity = (int) $quantities[$product->id]['quantity'];
+        foreach ($products as $product) {
+            $requestedQuantity = (int) $items->get($product->id)['quantity'];
 
             $reservedQuantity = DB::table('inventory_reservations')
                 ->where('product_id', $product->id)
@@ -119,75 +116,86 @@ class OrderService
                     'items' => "Insufficient stock for product: {$product->name}",
                 ]);
             }
-        });
+        }
 
         return $products->groupBy('vendor_profile_id');
     }
 
-    /**
-     * Calculate order totals.
-     */
-    private function calculateTotals(Collection $groupedProducts): array
-    {
-        $subtotal = 0;
+    private function calculateTotals(
+        Collection $groupedProducts,
+        Collection $items
+    ): array {
+        $subtotalCents = 0;
 
         foreach ($groupedProducts as $products) {
             foreach ($products as $product) {
-                $subtotal += (float) $product->price
-                    * (int) request()->input(
-                        'items.' . $product->id . '.quantity',
-                        0
-                    );
+                $quantity = (int) $items->get($product->id)['quantity'];
+
+                $priceCents = (int) round(
+                    (float) $product->price * 100
+                );
+
+                $subtotalCents += $priceCents * $quantity;
             }
         }
 
-        // One shipping fee for the whole main order.
-        $shippingCost = 10.00;
+        $shippingCost = (float) config('marketplace.shipping_cost', 8.00);
+
+        $shippingCostCents = (int) round($shippingCost * 100);
 
         return [
-            'subtotal' => $subtotal,
-            'shipping_cost' => $shippingCost,
-            'total' => $subtotal + $shippingCost,
+            'subtotal' => number_format($subtotalCents / 100, 2, '.', ''),
+            'shipping_cost' => number_format($shippingCostCents / 100, 2, '.', ''),
+            'total' => number_format(
+                ($subtotalCents + $shippingCostCents) / 100,
+                2,
+                '.',
+                ''
+            ),
         ];
     }
 
-    /**
-     * Create vendor orders and their items.
-     */
     private function createVendorOrders(
         Order $order,
-        Collection $groupedProducts
+        Collection $groupedProducts,
+        Collection $items
     ): void {
         foreach ($groupedProducts as $vendorProfileId => $products) {
 
             $vendorProfile = $products->first()->vendorProfile;
 
-            $vendorSubtotal = 0;
+            $vendorSubtotalCents = 0;
 
             foreach ($products as $product) {
-                $quantity = (int) request()->input(
-                    'items.' . $product->id . '.quantity'
+                $quantity = (int) $items->get($product->id)['quantity'];
+
+                $priceCents = (int) round(
+                    (float) $product->price * 100
                 );
 
-                $lineSubtotal = (float) $product->price * $quantity;
-
-                $vendorSubtotal += $lineSubtotal;
+                $vendorSubtotalCents += $priceCents * $quantity;
             }
 
             $vendorOrder = $order->vendorOrders()->create([
                 'vendor_profile_id' => $vendorProfileId,
                 'store_name' => $vendorProfile->store_name,
                 'status' => 'pending',
-                'subtotal' => $vendorSubtotal,
+                'subtotal' => number_format(
+                    $vendorSubtotalCents / 100,
+                    2,
+                    '.',
+                    ''
+                ),
             ]);
 
             foreach ($products as $product) {
+                $quantity = (int) $items->get($product->id)['quantity'];
 
-                $quantity = (int) request()->input(
-                    'items.' . $product->id . '.quantity'
+                $priceCents = (int) round(
+                    (float) $product->price * 100
                 );
 
-                $lineSubtotal = (float) $product->price * $quantity;
+                $lineSubtotalCents = $priceCents * $quantity;
 
                 $item = $vendorOrder->items()->create([
                     'product_id' => $product->id,
@@ -195,10 +203,14 @@ class OrderService
                     'product_price' => $product->price,
                     'product_image_path' => $product->primaryImage?->image_path,
                     'quantity' => $quantity,
-                    'subtotal' => $lineSubtotal,
+                    'subtotal' => number_format(
+                        $lineSubtotalCents / 100,
+                        2,
+                        '.',
+                        ''
+                    ),
                 ]);
 
-                // Reserve stock for 30 minutes.
                 $item->inventoryReservation()->create([
                     'product_id' => $product->id,
                     'quantity' => $quantity,
@@ -207,7 +219,6 @@ class OrderService
                 ]);
             }
 
-            // Record the initial vendor order status.
             $order->statusHistories()->create([
                 'vendor_order_id' => $vendorOrder->id,
                 'changed_by' => null,
@@ -218,9 +229,6 @@ class OrderService
         }
     }
 
-    /**
-     * Generate a unique order number.
-     */
     private function generateOrderNumber(): string
     {
         do {

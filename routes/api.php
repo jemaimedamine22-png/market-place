@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\ProductImageController;
 use App\Http\Controllers\Api\Admin\ProductApprovalController;
 use App\Http\Controllers\Api\Vendor\VendorProductController;
 use App\Http\Controllers\Api\Vendor\VendorProfileController;
+use App\Http\Controllers\Api\OrderController;
 
 // Public Authentication Routes
 Route::prefix('auth')->group(function () {
@@ -28,6 +29,13 @@ Route::middleware('auth:api')->group(function () {
     // Authentication
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+
+    // Buyer Order Management
+    Route::get('/orders', [OrderController::class, 'index']);
+
+    Route::post('/orders', [OrderController::class, 'store']);
+
+    Route::get('/orders/{order}', [OrderController::class, 'show']);
 
     // Product Management
     Route::post('/products', [ProductController::class, 'store']);

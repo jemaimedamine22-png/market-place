@@ -15,7 +15,6 @@ class StoreOrderRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // المنتجات المطلوبة
             'items' => [
                 'required',
                 'array',
@@ -23,10 +22,15 @@ class StoreOrderRequest extends FormRequest
                 'max:50',
             ],
 
+            'items.*' => [
+                'required',
+                'array:product_id,quantity',
+            ],
+
             'items.*.product_id' => [
                 'required',
                 'integer',
-                'distinct',
+                'distinct:strict',
                 Rule::exists('products', 'id')
                     ->where('status', 'approved'),
             ],
@@ -38,7 +42,6 @@ class StoreOrderRequest extends FormRequest
                 'max:1000',
             ],
 
-            // بيانات الشحن
             'shipping_name' => [
                 'required',
                 'string',
@@ -77,4 +80,3 @@ class StoreOrderRequest extends FormRequest
         ];
     }
 }
-

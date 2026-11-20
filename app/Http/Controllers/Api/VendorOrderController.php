@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\VendorOrder;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+
+class VendorOrderController extends Controller
+{
+    public function index(Request $request)
+    {
+        Gate::authorize('viewAny', VendorOrder::class);
+
+        $vendorProfile = $request->user()->vendorProfile;
+
+        $orders = VendorOrder::query()
+            ->where('vendor_profile_id', $vendorProfile->id)
+            ->with([
+                'order',
+                'items',
+            ])
+            ->latest()
+            ->paginate(10);
+
+        return response()->json($orders);
+    }
+}
