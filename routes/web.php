@@ -6,6 +6,8 @@ use App\Http\Controllers\ProductPageController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\OrderPageController;
+use App\Http\Controllers\Vendor\DashboardController;
+use App\Http\Controllers\Vendor\ProductController;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Support\Facades\Route;
@@ -82,6 +84,16 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/orders/{order}/cancel', [OrderPageController::class, 'cancel'])
         ->name('orders.cancel');
+
+    // Vendor Dashboard
+    Route::get('/vendor/dashboard', [DashboardController::class, 'index'])
+        ->name('vendor.dashboard');
+
+    Route::get('/vendor/products/create', [ProductController::class, 'create'])
+        ->name('vendor.products.create');
+
+    Route::post('/vendor/products', [ProductController::class, 'store'])
+        ->name('vendor.products.store');
 });
 
 // Product Details
