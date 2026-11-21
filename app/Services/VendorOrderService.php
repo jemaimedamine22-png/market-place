@@ -410,53 +410,58 @@ class VendorOrderService
         }
     }
 
-    /**
-     * Synchronize main order status with all vendor orders.
-     */
-    private function syncMainOrderStatus(
-        Order $order,
-        User $user,
-        string $note
-    ): void {
+    
+/**
+ * Synchronize main order status with all vendor orders.
+ */
+private function syncMainOrderStatus(
+    Order $order,
+    User $user,
+    string $note
+): void {
 
-        $statuses = $order->vendorOrders()->pluck('status');
+    $statuses = $order->vendorOrders()->pluck('status');
 
-        if ($statuses->isEmpty()) {
-            return;
-        }
-
-        // Cancel the main order only if every vendor order is cancelled.
-        if ($statuses->every(fn ($status) => $status === 'cancelled')) {
-            $newStatus = 'cancelled';
-        }
-
-        // Keep the main order pending while at least one vendor is pending.
-        elseif ($statuses->contains('pending')) {
-            $newStatus = 'pending';
-        }
-
-        // Otherwise, the remaining vendor orders are completed or confirmed.
-        else {
-            $newStatus = 'confirmed';
-        }
-
-        if ($order->status === $newStatus) {
-            return;
-        }
-
-        $oldStatus = $order->status;
-
-        $order->update([
-            'status' => $newStatus,
-        ]);
-
-        OrderStatusHistory::create([
-            'order_id' => $order->id,
-            'vendor_order_id' => null,
-            'changed_by' => $user->id,
-            'old_status' => $oldStatus,
-            'new_status' => $newStatus,
-            'note' => $note,
-        ]);
+    if ($statuses->isEmpty()) {
+        return;
     }
+
+    if ($statuses->every(fn ($status) => $status === 'cancelled')) {
+        $newStatus = 'cancelled';
+    } elseif ($statuses->contains('pending')) {
+        $newStatus = 'pending';
+    } else {
+        $newStatus = 'confirmed';
+    }
+
+    if ($order->status === $newStatus) {
+        return;
+    }
+
+    $oldStatus = $order->status;
+
+    $updates = [
+        'status' => $newStatus,
+    ];
+
+    if ($newStatus === 'confirmed') {
+        $updates['confirmed_at'] = now();
+    }
+
+    if ($newStatus === 'cancelled') {
+        $updates['cancelled_at'] = now();
+    }
+
+    $order->update($updates);
+
+    OrderStatusHistory::create([
+        'order_id' => $order->id,
+        'vendor_order_id' => null,
+        'changed_by' => $user->id,
+        'old_status' => $oldStatus,
+        'new_status' => $newStatus,
+        'note' => $note,
+    ]);
+}
+
 }

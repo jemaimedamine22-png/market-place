@@ -115,4 +115,6 @@ public function resubmit(
         'data' => new ProductResource($product),
     ]);
 }
+
+
 }

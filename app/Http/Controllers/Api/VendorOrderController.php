@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\VendorOrder;
+use App\Services\VendorOrderService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
@@ -25,5 +26,41 @@ class VendorOrderController extends Controller
             ->paginate(10);
 
         return response()->json($orders);
+    }
+
+    public function show(VendorOrder $vendorOrder)
+    {
+        Gate::authorize('view', $vendorOrder);
+
+        $vendorOrder->load([
+            'order',
+            'items',
+            'statusHistories',
+        ]);
+
+        return response()->json([
+            'data' => $vendorOrder,
+        ]);
+    }
+
+    public function confirm(
+        VendorOrder $vendorOrder,
+        VendorOrderService $vendorOrderService
+    ) {
+        Gate::authorize('confirm', $vendorOrder);
+
+        $vendorOrder = $vendorOrderService->confirm(
+            request()->user(),
+            $vendorOrder
+        );
+
+        return response()->json([
+            'message' => 'Vendor order confirmed successfully.',
+            'data' => $vendorOrder->load([
+                'order',
+                'items',
+                'statusHistories',
+            ]),
+        ]);
     }
 }

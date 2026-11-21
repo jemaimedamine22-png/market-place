@@ -23,6 +23,7 @@ class Order extends Model
         'shipping_city',
         'shipping_postal_code',
         'notes',
+        'confirmed_at',
         'delivered_at',
         'cancelled_at',
     ];
@@ -33,6 +34,7 @@ class Order extends Model
             'subtotal' => 'decimal:2',
             'shipping_cost' => 'decimal:2',
             'total' => 'decimal:2',
+            'confirmed_at' => 'datetime',
             'delivered_at' => 'datetime',
             'cancelled_at' => 'datetime',
         ];

@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\Admin\ProductApprovalController;
 use App\Http\Controllers\Api\Vendor\VendorProductController;
 use App\Http\Controllers\Api\Vendor\VendorProfileController;
 use App\Http\Controllers\Api\OrderController;
+use App\Http\Controllers\Api\VendorOrderController;
 
 // Public Authentication Routes
 Route::prefix('auth')->group(function () {
@@ -71,5 +72,9 @@ Route::middleware('auth:api')->group(function () {
         
         Route::patch('/products/{product}/resubmit', [VendorProductController::class, 'resubmit']);
     });
+    // Vendor Order Management
+    Route::get('/vendor/orders', [VendorOrderController::class, 'index']);
+    Route::get('/vendor/orders/{vendorOrder}', [VendorOrderController::class, 'show']);
+    Route::post('/vendor/orders/{vendorOrder}/confirm',[VendorOrderController::class, 'confirm']);
 });
 
