@@ -7,6 +7,7 @@ use App\Models\VendorOrder;
 use App\Services\VendorOrderService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class VendorOrderController extends Controller
 {
@@ -56,6 +57,33 @@ class VendorOrderController extends Controller
 
         return response()->json([
             'message' => 'Vendor order confirmed successfully.',
+            'data' => $vendorOrder->load([
+                'order',
+                'items',
+                'statusHistories',
+            ]),
+        ]);
+    }
+
+    public function cancel(
+        Request $request,
+        VendorOrder $vendorOrder,
+        VendorOrderService $vendorOrderService
+    ) {
+        Gate::authorize('cancel', $vendorOrder);
+
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $vendorOrder = $vendorOrderService->cancel(
+            $request->user(),
+            $vendorOrder,
+            $validated['reason']
+        );
+
+        return response()->json([
+            'message' => 'Vendor order cancelled successfully.',
             'data' => $vendorOrder->load([
                 'order',
                 'items',

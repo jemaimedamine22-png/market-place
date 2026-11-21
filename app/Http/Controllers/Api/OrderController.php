@@ -42,6 +42,7 @@ class OrderController extends Controller
     public function store(StoreOrderRequest $request)
     {
         Gate::authorize('create', Order::class);
+
         $order = $this->orderService->create(
             $request->user(),
             $request->validated()
@@ -66,6 +67,31 @@ class OrderController extends Controller
         ]);
 
         return response()->json([
+            'data' => $order,
+        ]);
+    }
+
+    /**
+     * Cancel an order by its buyer.
+     */
+    public function cancel(
+        Request $request,
+        Order $order
+    ) {
+        Gate::authorize('cancel', $order);
+
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $order = $this->orderService->cancel(
+            $request->user(),
+            $order,
+            $validated['reason']
+        );
+
+        return response()->json([
+            'message' => 'Order cancelled successfully.',
             'data' => $order,
         ]);
     }

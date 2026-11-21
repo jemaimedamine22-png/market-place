@@ -10,6 +10,8 @@ use App\Http\Controllers\Api\Vendor\VendorProductController;
 use App\Http\Controllers\Api\Vendor\VendorProfileController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\VendorOrderController;
+use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\StoreController;
 
 // Public Authentication Routes
 Route::prefix('auth')->group(function () {
@@ -23,6 +25,12 @@ Route::prefix('auth')->group(function () {
 // Public Product Routes
 Route::get('/products', [ProductController::class, 'index']);
 Route::get('/products/{product}', [ProductController::class, 'show']);
+// Public Category Routes
+Route::get('/categories', [CategoryController::class, 'index']);
+Route::get('/categories/{category}', [CategoryController::class, 'show']);
+// Public Store Routes
+Route::get('/stores', [StoreController::class, 'index']);
+Route::get('/stores/{slug}', [StoreController::class, 'show']);
 
 // Protected Routes
 Route::middleware('auth:api')->group(function () {
@@ -37,6 +45,7 @@ Route::middleware('auth:api')->group(function () {
     Route::post('/orders', [OrderController::class, 'store']);
 
     Route::get('/orders/{order}', [OrderController::class, 'show']);
+    Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel']);
 
     // Product Management
     Route::post('/products', [ProductController::class, 'store']);
@@ -71,10 +80,13 @@ Route::middleware('auth:api')->group(function () {
         Route::get('/products/{product}', [VendorProductController::class, 'show']);
         
         Route::patch('/products/{product}/resubmit', [VendorProductController::class, 'resubmit']);
+        
     });
     // Vendor Order Management
     Route::get('/vendor/orders', [VendorOrderController::class, 'index']);
     Route::get('/vendor/orders/{vendorOrder}', [VendorOrderController::class, 'show']);
+    Route::post('/vendor/orders/{vendorOrder}/cancel',[VendorOrderController::class, 'cancel']);
     Route::post('/vendor/orders/{vendorOrder}/confirm',[VendorOrderController::class, 'confirm']);
+    
 });
 

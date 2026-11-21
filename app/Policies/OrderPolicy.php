@@ -28,11 +28,22 @@ class OrderPolicy
     }
 
     /**
- * Determine whether the user can create an order.
+     * Determine whether the user can create an order.
      */
     public function create(User $user): bool
     {
         return true;
     }
-}
 
+    /**
+     * Determine whether the user can cancel their order.
+     */
+    public function cancel(User $user, Order $order): bool
+    {
+        if ($user->isAdmin()) {
+            return false;
+        }
+
+        return $order->user_id === $user->id;
+    }
+}

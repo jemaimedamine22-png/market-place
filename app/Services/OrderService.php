@@ -64,6 +64,107 @@ class OrderService
         });
     }
 
+    /**
+     * Cancel a buyer order before any vendor confirms it.
+     */
+    public function cancel(
+        User $user,
+        Order $order,
+        string $reason
+    ): Order {
+        return DB::transaction(function () use (
+            $user,
+            $order,
+            $reason
+        ) {
+            $order = Order::query()
+                ->whereKey($order->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($order->user_id !== $user->id) {
+                throw ValidationException::withMessages([
+                    'order' => 'You are not allowed to cancel this order.',
+                ]);
+            }
+
+            if ($order->status !== 'pending') {
+                throw ValidationException::withMessages([
+                    'order' => 'Only pending orders can be cancelled.',
+                ]);
+            }
+
+            $vendorOrders = $order->vendorOrders()
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($vendorOrders->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'order' => 'This order has no vendor orders.',
+                ]);
+            }
+
+            foreach ($vendorOrders as $vendorOrder) {
+                if ($vendorOrder->status !== 'pending') {
+                    throw ValidationException::withMessages([
+                        'order' => 'You cannot cancel this order because a vendor has already processed it.',
+                    ]);
+                }
+            }
+
+            foreach ($vendorOrders as $vendorOrder) {
+                $items = $vendorOrder->items()->orderBy('id')->get();
+
+                foreach ($items as $item) {
+                    $reservation = $item->inventoryReservation()
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($reservation && $reservation->status === 'reserved') {
+                        $reservation->update([
+                            'status' => 'released',
+                        ]);
+                    }
+                }
+
+                $oldStatus = $vendorOrder->status;
+
+                $vendorOrder->update([
+                    'status' => 'cancelled',
+                    'cancelled_at' => now(),
+                ]);
+
+                $vendorOrder->statusHistories()->create([
+                    'order_id' => $order->id,
+                    'changed_by' => $user->id,
+                    'old_status' => $oldStatus,
+                    'new_status' => 'cancelled',
+                    'note' => $reason,
+                ]);
+            }
+
+            $oldStatus = $order->status;
+
+            $order->update([
+                'status' => 'cancelled',
+                'cancelled_at' => now(),
+            ]);
+
+            $order->statusHistories()->create([
+                'changed_by' => $user->id,
+                'old_status' => $oldStatus,
+                'new_status' => 'cancelled',
+                'note' => $reason,
+            ]);
+
+            return $order->load([
+                'vendorOrders.items.inventoryReservation',
+                'statusHistories',
+            ]);
+        });
+    }
+
     private function lockProducts(Collection $items): Collection
     {
         $productIds = $items->keys()->sort()->values();
