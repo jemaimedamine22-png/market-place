@@ -53,6 +53,7 @@ Route::middleware('guest')->group(function () {
 
 // Authenticated Routes
 Route::middleware('auth')->group(function () {
+
     Route::post('/logout', [WebAuthController::class, 'logout'])
         ->name('logout');
 
@@ -76,9 +77,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/checkout', [CheckoutController::class, 'store'])
         ->name('checkout.store');
 
+    // Orders
     Route::get('/orders/{order}', [OrderPageController::class, 'show'])
         ->name('orders.show');
-    
+
     Route::get('/orders', [OrderPageController::class, 'index'])
         ->name('orders.index');
 
@@ -89,11 +91,21 @@ Route::middleware('auth')->group(function () {
     Route::get('/vendor/dashboard', [DashboardController::class, 'index'])
         ->name('vendor.dashboard');
 
+    // Vendor Products
     Route::get('/vendor/products/create', [ProductController::class, 'create'])
         ->name('vendor.products.create');
 
     Route::post('/vendor/products', [ProductController::class, 'store'])
         ->name('vendor.products.store');
+
+    Route::get('/vendor/products/{product}/edit', [ProductController::class, 'edit'])
+        ->name('vendor.products.edit');
+
+    Route::put('/vendor/products/{product}', [ProductController::class, 'update'])
+        ->name('vendor.products.update');
+
+    Route::delete('/vendor/products/{product}', [ProductController::class, 'destroy'])
+        ->name('vendor.products.destroy');
 });
 
 // Product Details
