@@ -7,6 +7,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+
 use Laravel\Passport\HasApiTokens;
 use Laravel\Passport\Contracts\OAuthenticatable;
 
@@ -42,5 +43,9 @@ class User extends Authenticatable implements OAuthenticatable
     public function isAdmin(): bool
     {
         return $this->is_admin;
+    }
+    public function cart(): HasOne
+    {
+        return $this->hasOne(Cart::class);
     }
 }

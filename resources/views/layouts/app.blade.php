@@ -15,6 +15,7 @@
 <body class="min-h-screen bg-[#F7F4ED] text-[#111111] antialiased">
 
     @yield('content')
+    @include('components.notifications')
 
 </body>
 </html>

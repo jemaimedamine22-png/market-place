@@ -3,6 +3,9 @@
 
 use App\Http\Controllers\Auth\WebAuthController;
 use App\Http\Controllers\ProductPageController;
+use App\Http\Controllers\CartController;
+use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\OrderPageController;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Support\Facades\Route;
@@ -50,6 +53,35 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [WebAuthController::class, 'logout'])
         ->name('logout');
+
+    // Shopping Cart Routes
+    Route::get('/cart', [CartController::class, 'index'])
+        ->name('cart.index');
+
+    Route::post('/cart/items', [CartController::class, 'store'])
+        ->name('cart.store');
+
+    Route::patch('/cart/items/{cartItem}', [CartController::class, 'update'])
+        ->name('cart.update');
+
+    Route::delete('/cart/items/{cartItem}', [CartController::class, 'destroy'])
+        ->name('cart.destroy');
+
+    // Checkout Routes
+    Route::get('/checkout', [CheckoutController::class, 'index'])
+        ->name('checkout.index');
+
+    Route::post('/checkout', [CheckoutController::class, 'store'])
+        ->name('checkout.store');
+
+    Route::get('/orders/{order}', [OrderPageController::class, 'show'])
+        ->name('orders.show');
+    
+    Route::get('/orders', [OrderPageController::class, 'index'])
+        ->name('orders.index');
+
+    Route::post('/orders/{order}/cancel', [OrderPageController::class, 'cancel'])
+        ->name('orders.cancel');
 });
 
 // Product Details

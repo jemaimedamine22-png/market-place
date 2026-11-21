@@ -55,6 +55,32 @@
 
                 @auth
 
+                    {{-- My Orders --}}
+                    <a href="{{ route('orders.index') }}"
+                       class="hidden sm:flex items-center gap-2
+                              bg-[#E6EBF5] border-2 border-black
+                              px-3 py-2 font-black text-sm
+                              shadow-[3px_3px_0_#111]
+                              hover:translate-x-0.5 hover:translate-y-0.5
+                              hover:shadow-[1px_1px_0_#111]
+                              transition-all">
+
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                             width="19" height="19" viewBox="0 0 24 24"
+                             fill="none" stroke="currentColor"
+                             stroke-width="2.5" stroke-linecap="round"
+                             stroke-linejoin="round">
+                            <path d="M8 6h13"/>
+                            <path d="M8 12h13"/>
+                            <path d="M8 18h13"/>
+                            <path d="M3 6h.01"/>
+                            <path d="M3 12h.01"/>
+                            <path d="M3 18h.01"/>
+                        </svg>
+
+                        <span>طلباتي</span>
+                    </a>
+
                     {{-- User Account Button --}}
                     <a href="#"
                        class="hidden sm:flex items-center gap-2
@@ -131,7 +157,7 @@
                 </a>
 
                 {{-- Cart --}}
-                <a href="#"
+                <a href="{{ route('cart.index') }}"
                    aria-label="سلة المشتريات"
                    class="relative flex items-center justify-center
                           w-11 h-11 border-2 border-black bg-[#E7FF35]
@@ -150,9 +176,13 @@
 
                     <span class="absolute -top-2 -left-2 bg-[#155EEF]
                                  text-white border-2 border-black
-                                 w-5 h-5 text-xs flex items-center
+                                 min-w-5 h-5 px-1 text-xs flex items-center
                                  justify-center font-bold">
-                        0
+                        @auth
+                            {{ auth()->user()->cart?->items()->sum('quantity') ?? 0 }}
+                        @else
+                            0
+                        @endauth
                     </span>
 
                 </a>
