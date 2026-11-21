@@ -8,21 +8,27 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsureUserIsAdmin
 {
-    /**
-     * Handle an incoming request.
-     */
     public function handle(
         Request $request,
         Closure $next
     ): Response {
 
         if (!$request->user() || !$request->user()->isAdmin()) {
-            return response()->json([
-                'message' => 'You are not authorized to access this resource.',
-            ], 403);
+
+            if (
+                $request->is('api/*') ||
+                $request->expectsJson()
+            ) {
+                return response()->json([
+                    'message' => 'You are not authorized to access this resource.',
+                ], 403);
+            }
+
+            abort(403, 'ليس لديك صلاحية الوصول إلى هذه الصفحة.');
         }
 
         return $next($request);
     }
 }
+
 

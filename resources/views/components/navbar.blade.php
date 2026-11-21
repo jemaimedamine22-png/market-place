@@ -7,7 +7,7 @@
 {{-- Main Navbar --}}
 <header class="bg-[#F7F4ED] border-b-2 border-black">
 
-    <div class="max-w-7xl mx-auto px-4 py-4">
+    <div class="max-w-7xl mx-auto px-4">
 
         <div class="flex flex-wrap items-center justify-between gap-4">
 
@@ -81,30 +81,65 @@
                         <span>طلباتي</span>
                     </a>
 
+                    {{-- Admin Dashboard Button --}}
+                    @if(auth()->user()->isAdmin())
+                        <a href="{{ route('admin.dashboard') }}"
+                           class="hidden sm:flex items-center gap-2
+                                  bg-[#155EEF] text-white border-2 border-black
+                                  px-3 py-2 font-black text-sm
+                                  shadow-[3px_3px_0_#111]
+                                  hover:translate-x-0.5 hover:translate-y-0.5
+                                  hover:shadow-[1px_1px_0_#111]
+                                  transition-all">
+
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                 width="19" height="19" viewBox="0 0 24 24"
+                                 fill="none" stroke="currentColor"
+                                 stroke-width="2.5" stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <rect x="3" y="3" width="7" height="7"/>
+                                <rect x="14" y="3" width="7" height="7"/>
+                                <rect x="14" y="14" width="7" height="7"/>
+                                <rect x="3" y="14" width="7" height="7"/>
+                            </svg>
+
+                            <span>لوحة الإدارة</span>
+                        </a>
+                    @endif
+
                     {{-- User Account Button --}}
-<a href="{{ auth()->user()->vendorProfile
-                ? route('vendor.dashboard')
-                : '#' }}"
-   class="hidden sm:flex items-center gap-2
-          bg-[#E7FF35] border-2 border-black
-          px-3 py-2 font-black text-sm
-          shadow-[3px_3px_0_#111]
-          hover:translate-x-0.5 hover:translate-y-0.5
-          hover:shadow-[1px_1px_0_#111]
-          transition-all">
+                    @php
+                        $user = auth()->user();
 
-    <svg xmlns="http://www.w3.org/2000/svg"
-         width="19" height="19" viewBox="0 0 24 24"
-         fill="none" stroke="currentColor"
-         stroke-width="2.5" stroke-linecap="round"
-         stroke-linejoin="round">
-        <circle cx="12" cy="8" r="4"/>
-        <path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
-    </svg>
+                        if ($user->isAdmin()) {
+                            $accountUrl = route('admin.dashboard');
+                        } elseif ($user->vendorProfile?->status === 'approved') {
+                            $accountUrl = route('vendor.dashboard');
+                        } else {
+                            $accountUrl = route('home');
+                        }
+                    @endphp
 
-    <span>{{ auth()->user()->name }}</span>
-</a>
+                    <a href="{{ $accountUrl }}"
+                       class="hidden sm:flex items-center gap-2
+                              bg-[#E7FF35] border-2 border-black
+                              px-3 py-2 font-black text-sm
+                              shadow-[3px_3px_0_#111]
+                              hover:translate-x-0.5 hover:translate-y-0.5
+                              hover:shadow-[1px_1px_0_#111]
+                              transition-all">
 
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                             width="19" height="19" viewBox="0 0 24 24"
+                             fill="none" stroke="currentColor"
+                             stroke-width="2.5" stroke-linecap="round"
+                             stroke-linejoin="round">
+                            <circle cx="12" cy="8" r="4"/>
+                            <path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
+                        </svg>
+
+                        <span>{{ $user->name }}</span>
+                    </a>
 
                     {{-- Logout Button --}}
                     <form action="{{ route('logout') }}" method="POST">
@@ -225,3 +260,4 @@
     </nav>
 
 </header>
+
