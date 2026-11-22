@@ -57,6 +57,9 @@ FROM php:8.5-fpm-alpine AS production
 
 WORKDIR /var/www/html
 
+# Update Alpine packages to apply security fixes
+RUN apk upgrade --no-cache
+
 # Runtime libraries and PHP extension build dependencies
 RUN apk add --no-cache \
         icu-libs \
