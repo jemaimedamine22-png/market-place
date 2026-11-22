@@ -141,6 +141,15 @@ FROM nginxinc/nginx-unprivileged:alpine AS nginx
 # Set working directory
 WORKDIR /var/www/html
 
+# Temporarily switch to root to update Alpine packages
+USER root
+
+# Apply Alpine security updates
+RUN apk upgrade --no-cache
+
+# Restore the unprivileged Nginx user
+USER nginx
+
 # Copy Laravel public directory from PHP production stage
 COPY --from=production /var/www/html/public ./public
 
