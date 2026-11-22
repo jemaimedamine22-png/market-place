@@ -1,0 +1,45 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Git
+.git
+.gitignore
+
+# Dependencies
+/vendor
+/node_modules
+
+# Laravel runtime files
+/storage/logs/*
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+
+# Local databases
+/database/*.sqlite
+/database/*.sqlite-*
+
+# Tests and development tools
+/tests
+/phpunit.xml
+/.phpunit.cache
+
+# IDE and OS files
+.idea
+.vscode
+.DS_Store
+Thumbs.db
+
+# Docker files
+docker-compose*.yml
+Dockerfile*
+.dockerignore
+
+# Temporary files
+*.log
+*.tmp
+
+# Database backups
+/backups

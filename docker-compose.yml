@@ -1,0 +1,114 @@
+
+services:
+  # =========================================================
+  # Laravel application - PHP-FPM
+  # =========================================================
+  app:
+    image: market-app:latest
+    container_name: market-app
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    environment:
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${DB_DATABASE:-marketplace_db}
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in .env}
+
+    volumes:
+      - market_storage:/var/www/html/storage/app/public
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    deploy:
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 512M
+
+    networks:
+      - market-network
+
+
+  # =========================================================
+  # PostgreSQL database
+  # =========================================================
+  postgres:
+    image: postgres:18-alpine
+    container_name: market-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-marketplace_db}
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in .env}
+
+    volumes:
+      - market_pgdata:/var/lib/postgresql
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"'
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+    deploy:
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 512M
+
+    networks:
+      - market-network
+
+
+  # =========================================================
+  # Nginx web server
+  # =========================================================
+  nginx:
+    image: market-nginx:latest
+    container_name: market-nginx
+    restart: unless-stopped
+
+    ports:
+      - "80:8080"
+
+    volumes:
+      - market_storage:/var/www/html/storage/app/public
+
+    depends_on:
+      - app
+
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+
+    networks:
+      - market-network
+
+
+# =========================================================
+# Persistent volumes
+# =========================================================
+volumes:
+  market_pgdata:
+  market_storage:
+
+
+# =========================================================
+# Internal network
+# =========================================================
+networks:
+  market-network:
+    driver: bridge
