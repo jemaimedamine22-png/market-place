@@ -1,0 +1,68 @@
+name: Build and Security Scan
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-scan:
+    name: Build and Scan Docker Images
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # Build Laravel Production Image
+      - name: Build Laravel Image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          target: production
+          push: false
+          load: true
+          tags: market-app:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Build Nginx Image
+      - name: Build Nginx Image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          target: nginx
+          push: false
+          load: true
+          tags: market-nginx:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Scan Laravel Image
+      - name: Scan Laravel Image with Trivy
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: market-app:latest
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
+
+      # Scan Nginx Image
+      - name: Scan Nginx Image with Trivy
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: market-nginx:latest
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
