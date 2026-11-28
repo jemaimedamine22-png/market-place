@@ -161,7 +161,7 @@ services:
   # cAdvisor - Docker containers monitoring
   # =========================================================
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:v0.49.2
+    image: ghcr.io/google/cadvisor:0.54.0
     container_name: market-cadvisor
     restart: unless-stopped
 
@@ -171,6 +171,12 @@ services:
       - /sys:/sys:ro
       - /var/lib/docker:/var/lib/docker:ro
       - /dev/disk:/dev/disk:ro
+
+    command:
+      - "--housekeeping_interval=15s"
+      - "--docker_only=true"
+      - "--store_container_labels=false"
+      - "--disable_metrics=disk"
 
     networks:
       - market-network
