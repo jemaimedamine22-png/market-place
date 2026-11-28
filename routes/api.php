@@ -89,3 +89,16 @@ Route::middleware('auth:api')->group(function () {
     
 });
 
+// ======================================================
+// Prometheus Metrics
+// ======================================================
+
+Route::get('/metrics', function (\App\Services\PrometheusMetrics $metrics) {
+    return response(
+        $metrics->render(),
+        200,
+        [
+            'Content-Type' => 'text/plain; version=0.0.4; charset=utf-8',
+        ]
+    );
+});

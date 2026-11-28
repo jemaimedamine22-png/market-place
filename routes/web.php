@@ -206,3 +206,6 @@ Route::get('/products/{product:slug}', [
 ])->name('products.show');
 
 
+
+
+

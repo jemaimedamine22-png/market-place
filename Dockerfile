@@ -78,6 +78,9 @@ RUN apk add --no-cache \
         pcntl \
         pdo_pgsql \
         zip \
+    && pecl channel-update pecl.php.net \
+    && pecl install apcu \
+    && docker-php-ext-enable apcu \
     && apk del .build-deps
 
 # Create an unprivileged application user and group
