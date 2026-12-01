@@ -189,6 +189,65 @@ services:
 
 
 
+  # =========================================================
+  # Loki - Centralized logs storage
+  # =========================================================
+  loki:
+    image: grafana/loki:3.5.1
+    container_name: market-loki
+    restart: unless-stopped
+
+    command:
+      - "-config.file=/etc/loki/loki-config.yml"
+
+    volumes:
+      - ./docker/loki/loki-config.yml:/etc/loki/loki-config.yml:ro
+      - market_loki_data:/loki
+
+    networks:
+      - market-network
+
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M
+
+
+
+  # =========================================================
+  # Grafana Alloy - Docker logs collector
+  # =========================================================
+  alloy:
+    image: grafana/alloy:v1.12.2
+    container_name: market-alloy
+    restart: unless-stopped
+
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+
+    volumes:
+      - ./docker/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - market_alloy_data:/var/lib/alloy/data
+
+    depends_on:
+      - loki
+
+    networks:
+      - market-network
+
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+
+
+
 # =========================================================
 # Persistent volumes
 # =========================================================
@@ -197,7 +256,8 @@ volumes:
   market_storage:
   market_prometheus_data:
   market_grafana_data:
-
+  market_alloy_data:
+  market_loki_data:
 
 # =========================================================
 # Internal network
